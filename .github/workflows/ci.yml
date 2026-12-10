@@ -37,7 +37,7 @@ jobs:
         with:
           package_json_file: flow/package.json
       - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: ${{ matrix.node-version }}
           cache: pnpm
@@ -80,7 +80,7 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "24"
 
@@ -128,7 +128,7 @@ jobs:
       # writes the .npmrc that `npm publish` reads. Dropping it would leave the
       # interaction between pnpm's install and npm's publish config untested.
       - name: Setup Node
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "24"
           registry-url: "https://registry.npmjs.org"
