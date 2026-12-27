@@ -478,6 +478,14 @@ All same-run state writers share an owner-recorded mutation lock. Each
 contender owns a unique deterministically ordered ticket, release quarantines and removes only that
 ticket, and stale recovery removes only a demonstrably dead ticket. Reclaimers
 therefore never rename a shared canonical owner or detach a live successor.
+
+On Windows, another process can briefly hold a released ticket open. If
+Windows refuses to rename it, Flow retries the rename after 10, 20, 40 and
+80 milliseconds. If the ticket is still busy while Flow is acquiring the
+lock, the call rejects with code `EPERM` and the message “Windows is still
+using the run's mutation ticket. Try again shortly.” The requested operation
+has not started, so you can retry the call.
+
 New ticket roots permanently contain both a reserved foreign-host compatibility
 `owner.json` sentinel and the `ticket-lock-v1` marker; neither is rewritten or
 removed by ticket cleanup. An unmarked legacy root — including a dead, released,
