@@ -19,6 +19,13 @@
 
 * Runtime legacy support is removed: current commands do not read or mutate `.flow/runs/<run-id>/` and do not auto-migrate older state. Operators upgrading from older Flow versions must back up old generated state, reject destination collisions, copy each run to `.kontourai/flow/runs/`, verify run and definition identity, and retain the backup for rollback.
 
+## [6.0.1](https://github.com/kontourai/flow/compare/v6.0.0...v6.0.1) (2026-12-27)
+
+
+### Fixes
+
+* Windows waits briefly for a busy run ticket ([#310](https://github.com/kontourai/flow/issues/310)) ([2308546](https://github.com/kontourai/flow/commit/230854672eb956fba3aefbfd98422c375372eb58))
+
 ## [6.0.0](https://github.com/kontourai/flow/compare/v5.4.0...v6.0.0) (2026-11-13)
 
 
