@@ -1748,11 +1748,29 @@ function canonicalMutationTicketToken(lockRoot: string, ticketPath: string, expe
   return match[1];
 }
 
+// On Windows an open owner file can briefly keep the ticket directory busy.
+// Retry just the rename. The operation protected by the ticket runs once.
+async function renameReleasedTicket(ticketPath: string, releasedPath: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(ticketPath, releasedPath);
+      return;
+    } catch (error) {
+      if (process.platform !== "win32" || (error as NodeJS.ErrnoException).code !== "EPERM") throw error;
+      if (attempt >= 4) {
+        (error as Error).message = "Windows is still using the run's mutation ticket. Try again shortly.";
+        throw error;
+      }
+      await delay(10 * 2 ** attempt);
+    }
+  }
+}
+
 async function quarantineAndRemoveMutationTicket(lockRoot: string, ticketPath: string, expectedToken?: string) {
   const token = canonicalMutationTicketToken(lockRoot, ticketPath, expectedToken);
   const releasedPath = path.join(lockRoot, `released-${token}`);
   try {
-    await rename(ticketPath, releasedPath);
+    await renameReleasedTicket(ticketPath, releasedPath);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
     throw error;
@@ -1828,7 +1846,7 @@ async function releaseMutationTicket(lockRoot: string, ticketPath: string, owner
   let quarantined = false;
   activeMutationLockTokens.delete(owner.token);
   try {
-    await rename(ticketPath, releasedPath);
+    await renameReleasedTicket(ticketPath, releasedPath);
     quarantined = true;
   } catch {
     await publishMutationLockOwner(ticketPath, { ...owner, status: "released", released_at: new Date().toISOString() }).catch(() => undefined);

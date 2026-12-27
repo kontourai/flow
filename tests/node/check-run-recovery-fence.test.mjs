@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import { test } from "node:test";
 import {
   access,
@@ -480,6 +482,57 @@ test("a mutation queued behind fence publication requeues until that exact recov
     () => withRunRecoveryLock(run.runId, "wrong-recovery", cwd, async () => undefined),
     /flow\.run_recovery\.coordinator_fence_mismatch/
   );
+});
+
+async function withBusyTicket(failures, check) {
+  const { cwd, run } = await fixture("busy-mutation-ticket");
+  const originalRename = fs.promises.rename;
+  const platform = Object.getOwnPropertyDescriptor(process, "platform");
+  try {
+    await withRunMutationLock(run.runId, cwd, async () => {});
+    const token = randomUUID();
+    const ticket = path.join(run.dir, ".mutation.lock", `ticket-${Date.now()}-${token}`);
+    await mkdir(ticket);
+    await writeFile(path.join(ticket, "owner.json"), JSON.stringify({
+      token, pid: process.pid, host: "fixture", status: "released", created_at: new Date().toISOString()
+    }));
+    let attempts = 0;
+    let mutations = 0;
+    Object.defineProperty(process, "platform", { value: "win32", configurable: true });
+    fs.promises.rename = async (source, target) => {
+      if (source === ticket && ++attempts <= failures) {
+        throw Object.assign(new Error("Ticket is busy"), { code: "EPERM" });
+      }
+      return originalRename(source, target);
+    };
+    syncBuiltinESMExports();
+    const acquire = () => withRunMutationLock(run.runId, cwd, async () => { mutations++; });
+    await check(acquire, () => ({ attempts, mutations }));
+  } finally {
+    fs.promises.rename = originalRename;
+    syncBuiltinESMExports();
+    Object.defineProperty(process, "platform", platform);
+    await rm(cwd, { recursive: true, force: true });
+  }
+}
+
+test("Windows waits for a busy mutation ticket before admitting the operation once", async () => {
+  await withBusyTicket(1, async (acquire, counts) => {
+    await acquire();
+    assert.deepEqual(counts(), { attempts: 2, mutations: 1 });
+  });
+});
+
+test("Windows stops waiting when the mutation ticket stays busy", async () => {
+  await withBusyTicket(Infinity, async (acquire, counts) => {
+    let failure;
+    await assert.rejects(acquire, (error) => {
+      failure = error;
+      return error.code === "EPERM";
+    });
+    assert.deepEqual(counts(), { attempts: 5, mutations: 0 });
+    assert.match(failure.message, /Windows is still using the run's mutation ticket/);
+  });
 });
 
 test("an async descendant cannot reuse a released native mutation ticket", async () => {
