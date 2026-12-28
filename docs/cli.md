@@ -10,7 +10,7 @@ Commands exit `0` on success. Exit codes of `1` are noted per command below; une
 flow demo [--json]
 ```
 
-Creates a temporary checkout-banner example, evaluates its implementation gate and starts the read-only console on a random loopback port. Open the printed URL to compare the plan evidence with the missing scope review. Ctrl+C stops the server and removes the example. The command takes no project path. Use `init --demo` to keep a run instead.
+Creates a temporary checkout-banner example, evaluates its implementation gate and starts the read-only console on a random loopback port. Open the printed URL to compare the plan evidence with the missing scope review. Ctrl+C stops the server and removes the example. The CLI tolerates repeated stop signals forwarded by npm. The command takes no project path. Use `init --demo` to keep a run instead.
 
 `--json` prints one startup record with `url`, `runId`, `temporary` and `next`. The process stays open while the console is available.
 

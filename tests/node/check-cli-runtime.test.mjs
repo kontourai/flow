@@ -835,6 +835,8 @@ test("CLI demo serves an isolated evaluated run and removes it on shutdown", asy
     assert.deepEqual(projection.route_backs, []);
     assert.equal((await fetch(url, { method: "POST" })).status, 405);
   } finally {
+    // Simulate a second shutdown signal forwarded by npm.
+    child.kill("SIGINT");
     child.kill("SIGTERM");
     const [code] = await exited;
     try {

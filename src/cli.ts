@@ -312,7 +312,16 @@ function printDefinitionValidation(definitionPath, payload, json) {
   }
 }
 
-async function serveConsole(options: Parameters<typeof startFlowConsoleServer>[0], demo?: { json: boolean }) {
+// A terminal and npm can both forward Ctrl+C. Keep listening until this
+// single-command process exits, including during asynchronous cleanup.
+function waitForStop() {
+  return new Promise<void>((resolve) => {
+    process.on("SIGINT", () => resolve());
+    process.on("SIGTERM", () => resolve());
+  });
+}
+
+async function serveConsole(options: Parameters<typeof startFlowConsoleServer>[0], demo?: { json: boolean; stopped: Promise<void> }) {
   const server = await startFlowConsoleServer(options);
   try {
     const next = "Why is the checkout banner blocked? Compare the plan and implementation gates.";
@@ -324,15 +333,7 @@ async function serveConsole(options: Parameters<typeof startFlowConsoleServer>[0
       if (demo) console.log(next);
       console.log(demo ? "Press Ctrl+C to discard this example." : "Press Ctrl+C to stop.");
     }
-    await new Promise<void>((resolve) => {
-      const stop = () => {
-        process.off("SIGINT", stop);
-        process.off("SIGTERM", stop);
-        resolve();
-      };
-      process.once("SIGINT", stop);
-      process.once("SIGTERM", stop);
-    });
+    await (demo?.stopped ?? waitForStop());
   } finally {
     await server.close();
   }
@@ -347,11 +348,12 @@ async function main() {
 
   if (command === "demo") {
     if (rest.length && (rest.length !== 1 || rest[0] !== "--json")) throw new Error("flow demo accepts only --json");
+    const stopped = waitForStop();
     const cwd = await mkdtemp(path.join(tmpdir(), "flow-demo-"));
     try {
       const { runId } = await scaffoldDemoRun(cwd);
       await evaluateRun(runId, { cwd });
-      await serveConsole({ runId, cwd }, { json: rest.length === 1 });
+      await serveConsole({ runId, cwd }, { json: rest.length === 1, stopped });
     } finally {
       await rm(cwd, { recursive: true, force: true });
     }
