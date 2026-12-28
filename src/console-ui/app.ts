@@ -1,4 +1,5 @@
 import { renderDrawer, openDrawer, closeDrawer, getOpenGateId, isDrawerOpen, getDrawerScrollTop, setDrawerScrollTop } from "./drawer.js";
+import { forDisplay } from "./render-core.js";
 import { renderGraph, renderTimeline } from "./graph.js";
 import { renderLinkList } from "./links.js";
 import type { ConsoleGate, ConsoleProjection } from "./types.js";
@@ -208,7 +209,8 @@ function renderLinks(projection: ConsoleProjection) {
 // Re-render with UI state preservation
 // ---------------------------------------------------------------------------
 
-function renderApp(projection: ConsoleProjection) {
+function renderApp(source: ConsoleProjection) {
+  const projection = forDisplay(source);
   // Snapshot UI state before tearing down
   const prevOpenGateId = getOpenGateId();
   const drawerWasOpen = isDrawerOpen();

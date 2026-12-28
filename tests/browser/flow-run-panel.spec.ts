@@ -244,3 +244,19 @@ test("renders an empty state when no projection is set", async ({ page }) => {
   });
   expect(empty).toContain("No Flow run projection loaded yet.");
 });
+
+test("computed previews never look like recorded passes or route-backs", async ({ page }) => {
+  const projected = { ...SAMPLE_PROJECTION, route_backs: [] };
+  for (const preview of [
+    { preview_gate_ids: ["build-gate", "verify-gate"] },
+    { report: { json: { gate_summaries: projected.gates.map(gate => ({ gate_id: gate.id, status: "unknown" })) } } }
+  ]) {
+    const errors = await mountPanel(page, { ...projected, ...preview });
+    const el = panel(page);
+    await expect(el.locator(".node-gate-chip")).toHaveText(["build-gate: unknown", "verify-gate: unknown"]);
+    await expect(el.locator(".checklist-check")).toHaveText(["–", "–"]);
+    await expect(el.locator(".route-callout")).toHaveCount(0);
+    await expect(el.locator(".gate-summary").first()).toHaveText("No evaluation recorded for this gate.");
+    expect(errors).toEqual([]);
+  }
+});

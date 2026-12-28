@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
-import { access, constants, mkdir, mkdtemp, readFile, unlink, writeFile } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
+import { access, constants, mkdir, mkdtemp, readdir, readFile, rm, unlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -809,6 +812,44 @@ test("AC-111-02 and AC-111-05 CLI init --demo ignores generated state from older
   assert.doesNotMatch(`${listed.stdout}${listed.stderr}`, /legacy|compatibility/i);
 });
 
+test("CLI demo serves an isolated evaluated run and removes it on shutdown", async () => {
+  const cwd = await mkdtemp(path.join(tmpdir(), "flow-temporary-"));
+  const child = spawn(process.execPath, [cliPath, "demo", "--json"], {
+    cwd, env: { ...process.env, TMPDIR: cwd, TEMP: cwd, TMP: cwd }, stdio: ["ignore", "pipe", "inherit"]
+  });
+  const exited = once(child, "exit");
+  const lines = createInterface({ input: child.stdout });
+  try {
+    const [line] = await once(lines, "line", { signal: AbortSignal.timeout(15_000) });
+    const { url, runId, temporary } = JSON.parse(line);
+    assert.match(url, /^http:\/\/127\.0\.0\.1:\d+\/$/);
+    assert.equal(temporary, true);
+    assert.equal(runId, "demo");
+    const projection = await (await fetch(new URL("/api/projection", url))).json();
+    assert.equal(projection.run.status, "blocked");
+    assert.equal(projection.gates.find(gate => gate.id === "plan-gate").status, "pass");
+    const implementation = projection.gates.find(gate => gate.id === "implement-gate");
+    assert.equal(implementation.status, "block");
+    assert.deepEqual(implementation.missing, ["scoped-diff"]);
+    assert.deepEqual(projection.preview_gate_ids, ["verify-gate"]);
+    assert.deepEqual(projection.route_backs, []);
+    assert.equal((await fetch(url, { method: "POST" })).status, 405);
+  } finally {
+    child.kill("SIGTERM");
+    const [code] = await exited;
+    try {
+      // Windows terminates a child directly instead of dispatching signals.
+      if (process.platform !== "win32") {
+        assert.equal(code, 0);
+        assert.deepEqual(await readdir(cwd), []);
+      }
+      await assert.rejects(execFile(process.execPath, [cliPath, "demo", "--cwd", cwd]), /accepts only --json/);
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
+  }
+});
+
 test("CLI init --demo scaffolds a resumable demo run past the plan gate", async () => {
   const cwd = await mkdtemp(path.join(tmpdir(), "flow-init-demo-"));
   const result = await execFile(process.execPath, [cliPath, "init", "--demo", "--cwd", cwd]);
@@ -873,6 +914,14 @@ test("completed runs report completion instead of a stale next action", async ()
   const state = JSON.parse(await readFile(path.join(cwd, ".kontourai", "flow", "runs", "done-1", "state.json"), "utf8"));
   assert.equal(state.status, "completed");
   assert.equal(state.next_action, "run complete; no further action required");
+  const resumed = await execFile(process.execPath, [cliPath, "resume", "done-1", "--cwd", cwd]);
+  assert.match(resumed.stdout, /open gates: none/);
+  assert.match(resumed.stdout, /guidance: run complete/);
+  const { projectFlowRunFromFiles } = await import("../../dist/index.js");
+  const projection = await projectFlowRunFromFiles("done-1", { cwd });
+  assert.deepEqual(projection.open_gates, []);
+  assert.deepEqual(projection.report.json.open_gates, []);
+  assert.equal(projection.gates.some(gate => gate.is_open), false);
 });
 
 test("CLI supersede replaces failed evidence so a route-back can recover", async () => {

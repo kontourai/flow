@@ -8,7 +8,7 @@ import {
   attachedEvidenceFor,
   continuationLine,
   findGate,
-  openGates,
+  projectedOpenGates,
   projectedNextAction
 } from "../definition/flow-definition.js";
 import { expectationsForGate } from "../gates/flow-gates.js";
@@ -109,7 +109,7 @@ export function reportJson(definition: any, state: any, manifest: any) {
     continuation: continuationLine(state),
     lifecycle,
     ...(retry_authorizations.length ? { retry_authorizations } : {}),
-    open_gates: openGates(definition, state).map((gate) => gate.id),
+    open_gates: projectedOpenGates(definition, state).map((gate) => gate.id),
     accepted_exceptions: state.exceptions,
     gate_summaries: Object.keys(definition.gates).map((gateId) => {
       const outcome = state.gate_outcomes.find((entry) => entry.gate_id === gateId);
@@ -306,7 +306,7 @@ export function renderSummary(definition, state, reportPath = `.kontourai/flow/r
 }
 
 export function renderResume(definition, state) {
-  const gates = openGates(definition, state);
+  const gates = projectedOpenGates(definition, state);
   const routeBacks = state.gate_outcomes.filter((outcome) => outcome.status === "route-back" || outcome.limit_exceeded);
   const lines = [
     `flow run: ${definition.id} / ${state.subject}`,

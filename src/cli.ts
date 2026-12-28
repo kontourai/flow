@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { readFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import {
   acceptException,
@@ -41,6 +42,7 @@ type CliFlags = Record<string, any>;
 
 function usage() {
   return `Usage:
+  flow demo [--json]
   flow init [--demo] [--cwd <path>]
   flow validate-definition <path> [--json] [--cwd <path>]
   flow kit validate <kit-dir> [--json] [--cwd <path>]
@@ -310,10 +312,49 @@ function printDefinitionValidation(definitionPath, payload, json) {
   }
 }
 
+async function serveConsole(options: Parameters<typeof startFlowConsoleServer>[0], demo?: { json: boolean }) {
+  const server = await startFlowConsoleServer(options);
+  try {
+    const next = "Why is the checkout banner blocked? Compare the plan and implementation gates.";
+    if (demo?.json) {
+      console.log(JSON.stringify({ url: server.url, runId: server.runId, temporary: true, next }));
+    } else {
+      console.log(`Flow Console: ${server.url}`);
+      console.log(`run: ${server.runId}`);
+      if (demo) console.log(next);
+      console.log(demo ? "Press Ctrl+C to discard this example." : "Press Ctrl+C to stop.");
+    }
+    await new Promise<void>((resolve) => {
+      const stop = () => {
+        process.off("SIGINT", stop);
+        process.off("SIGTERM", stop);
+        resolve();
+      };
+      process.once("SIGINT", stop);
+      process.once("SIGTERM", stop);
+    });
+  } finally {
+    await server.close();
+  }
+}
+
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (!command || command === "--help" || command === "-h") {
     process.stdout.write(usage());
+    return;
+  }
+
+  if (command === "demo") {
+    if (rest.length && (rest.length !== 1 || rest[0] !== "--json")) throw new Error("flow demo accepts only --json");
+    const cwd = await mkdtemp(path.join(tmpdir(), "flow-demo-"));
+    try {
+      const { runId } = await scaffoldDemoRun(cwd);
+      await evaluateRun(runId, { cwd });
+      await serveConsole({ runId, cwd }, { json: rest.length === 1 });
+    } finally {
+      await rm(cwd, { recursive: true, force: true });
+    }
     return;
   }
 
@@ -641,23 +682,7 @@ async function main() {
     const runId = requireArg(flags.run ?? args[0], "flow console requires --run <run-id>");
     const port = flags.port === undefined ? 0 : Number(flags.port);
     if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("--port must be an integer from 0 to 65535");
-    const server = await startFlowConsoleServer({
-      runId,
-      cwd,
-      host: flags.host ?? "127.0.0.1",
-      port
-    });
-    console.log(`Flow Console: ${server.url}`);
-    console.log(`run: ${server.runId}`);
-    console.log("Press Ctrl+C to stop.");
-    await new Promise<void>((resolve) => {
-      const stop = async () => {
-        await server.close();
-        resolve();
-      };
-      process.once("SIGINT", stop);
-      process.once("SIGTERM", stop);
-    });
+    await serveConsole({ runId, cwd, host: flags.host ?? "127.0.0.1", port });
     return;
   }
 

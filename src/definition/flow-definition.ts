@@ -439,6 +439,7 @@ export function nextActionForStep(definition: any, stepId: string, outcome: any 
 }
 
 export function continuationLine(state) {
+  if (state.status === "completed") return "run complete";
   if (state.status === "paused") {
     return `run paused at ${state.current_step}; resume requires a new authorized lifecycle request`;
   }
@@ -457,6 +458,12 @@ export function projectedNextAction(state) {
 export function openGates(definition, state) {
   if (state.status === "paused" || state.status === "canceled") return [];
   return gatesForStep(definition, state.current_step);
+}
+
+// A completed run can still be re-appraised by the engine, but its last
+// gate is no longer a pending action for someone reading a report.
+export function projectedOpenGates(definition, state) {
+  return state.status === "completed" ? [] : openGates(definition, state);
 }
 
 export function acceptedExceptionFor(state, gateId) {

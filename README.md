@@ -2,7 +2,7 @@
 
 # Kontour Flow
 
-**Proof, not promises. Flow shows why work was allowed to move forward.**
+**See what passed, what’s missing and where to pick up the work.**
 
 [![npm version](https://img.shields.io/npm/v/%40kontourai%2Fflow)](https://www.npmjs.com/package/@kontourai/flow)
 [![CI](https://github.com/kontourai/flow/actions/workflows/ci.yml/badge.svg)](https://github.com/kontourai/flow/actions/workflows/ci.yml)
@@ -16,22 +16,29 @@
 
 ---
 
-AI agents move faster than humans can inspect. They skip steps, accept weak evidence, declare work complete after partial verification, and lose the thread after context compaction. The work *looks* done — until you ask why it was allowed to advance, and nobody can answer.
+## Quickstart
 
-Flow is the missing record in the middle: **the required path, the evidence each gate expected, the evidence that was actually collected, and the exceptions a human explicitly accepted.** It does not run your agents and it does not replace CI. It explains — durably, locally, in plain files — why the work was allowed to advance.
+**Can this checkout change move on to testing?** The sample plan passed review. Nobody has shown which files changed. Open the printed local URL and select **Implement** to see what would unblock the work.
+
+From a build that includes the disposable demo, run `flow demo`. In a built checkout, use `node dist/cli.js demo`. Press Ctrl+C to discard the sample. No account or project setup is required.
+
+**Using the published 6.0.1 CLI?** Run these commands in a new folder with Node.js 22 or newer. They keep the example on disk so you can reopen it.
+
+```sh
+npx --yes --package @kontourai/flow@6.0.1 flow init --demo
+npx --yes --package @kontourai/flow@6.0.1 flow evaluate demo
+npx --yes --package @kontourai/flow@6.0.1 flow resume demo
+```
 
 ```text
-flow run: agent-dev-flow / feature-search-filters
-current step: implement
-
-PASS  plan gate: Acceptance criteria are ready for implementation. satisfied
-WAIT  implementation gate: implementation gate waiting
-WAIT  verify gate: verify gate waiting
-
-next action: attach evidence for implementation gate
-continuation: resume from implement, not chat memory
-report: .kontourai/flow/runs/dev-1847/report.md
+status: blocked
+next action: attach scoped files before continuing
+open gates: implement-gate
 ```
+
+Flow checks evidence against the rules in the run. In this example a reviewer must confirm that the changes fit the plan. Flow does not inspect the Git diff itself.
+
+[Inspect the evidence and try a release decision](docs/getting-started.md)
 
 ## Why teams adopt Flow
 
@@ -41,87 +48,6 @@ report: .kontourai/flow/runs/dev-1847/report.md
 - **Authorized retry epochs.** An exhausted blocked route-back can return only to its declared route in the same run through a provider-neutral, authority-bearing `flow authorize-retry` request; it preserves failure history and requires fresh re-entry evidence.
 - **Audit-ready reports.** Every run regenerates a human-readable `report.md` and machine-readable `report.json` that explain what passed, what blocked, what was excepted, and what happens next.
 - **Local-first, zero lock-in.** Flow is a file-backed CLI and TypeScript library. No hosted service, no account, no telemetry. Your evidence stays in your repo.
-
-## See it
-
-Thirty seconds, four commands — and a gate an agent cannot talk its way past:
-
-![Terminal recording: flow init --demo, flow status, flow evaluate --exit-code (blocked), and flow resume](docs/assets/flow-demo.gif)
-
-The bundled local Flow Console (`flow console`) renders any run from its local files — the process graph, gate outcomes, evidence, route-backs, and the next action:
-
-![Flow Console showing a run blocked at the verify step with gate details and evidence](docs/assets/flow-console-desktop.png)
-
-## Quickstart
-
-```sh
-npm install -D @kontourai/flow
-
-# Scaffold .flow/ with a sample agent-dev definition
-npx flow init
-
-# Start a run for a concrete piece of work
-npx flow start .flow/definitions/agent-dev-flow.json \
-  --run-id dev-1847 --params subject=feature-search-filters
-
-# Attach evidence to the current gate, then evaluate
-cat > acceptance-bundle.json <<'JSON'
-{
-  "schemaVersion": 5,
-  "source": "team/reviewer",
-  "claims": [
-    {
-      "id": "claim.builder.acceptance",
-      "subjectType": "flow-step",
-      "subjectId": "builder.plan",
-      "facet": "builder.acceptance",
-      "claimType": "builder.acceptance",
-      "fieldOrBehavior": "acceptanceCriteria",
-      "value": "acceptance criteria reviewed and confirmed",
-      "createdAt": "2026-06-10T00:00:00.000Z",
-      "updatedAt": "2026-06-10T00:00:00.000Z"
-    }
-  ],
-  "evidence": [
-    {
-      "id": "evidence.builder.acceptance",
-      "claimId": "claim.builder.acceptance",
-      "evidenceType": "human_attestation",
-      "method": "attestation",
-      "sourceRef": "team:reviewer",
-      "excerptOrSummary": "Acceptance criteria reviewed and confirmed.",
-      "observedAt": "2026-06-10T00:00:00.000Z",
-      "collectedBy": "team/reviewer"
-    }
-  ],
-  "policies": [],
-  "events": [
-    {
-      "id": "event.builder.acceptance.verified",
-      "claimId": "claim.builder.acceptance",
-      "status": "verified",
-      "actor": "team/reviewer",
-      "method": "attestation",
-      "evidenceIds": ["evidence.builder.acceptance"],
-      "createdAt": "2026-06-10T00:00:00.000Z",
-      "verifiedAt": "2026-06-10T00:00:00.000Z"
-    }
-  ]
-}
-JSON
-
-npx flow attach-evidence dev-1847 --gate plan-gate \
-  --file ./acceptance-bundle.json --kind trust.bundle
-npx flow evaluate dev-1847
-
-# See where the run stands — from any session, any time
-npx flow status dev-1847
-npx flow resume dev-1847
-```
-
-In a hurry? `npx flow init --demo` scaffolds a ready-made run named `demo` so `flow status demo` and `flow console --run demo` have something real to show immediately.
-
-The [Getting Started guide](docs/getting-started.md) walks this path end to end with real output, including what evidence files look like and how a blocked gate routes work back.
 
 ## Where Flow fits
 
@@ -161,6 +87,7 @@ Real teams use Flow for agentic development gates, regulated release decisions, 
 ## CLI
 
 ```text
+flow demo                          open a temporary blocked run in the local console
 flow init                          scaffold .flow/ with config and a sample definition
 flow validate-definition <path>    validate a Flow Definition, with --json diagnostics
 flow kit validate <kit-dir>        validate a Flow Kit container manifest
@@ -186,7 +113,7 @@ flow validate-transition <file>    validate a proposed transition against run st
 flow version-release-report <file> project a versioned release report
 ```
 
-Every command accepts `--cwd <path>` to scope local Flow files. Full flags, formats, and exit behavior: [CLI Reference](docs/cli.md).
+Use `--cwd <path>` to scope project commands. The disposable demo always uses a fresh temporary directory. Full flags, formats, and exit behavior: [CLI Reference](docs/cli.md).
 
 ## Library
 
@@ -251,7 +178,7 @@ point-in-time freshness/revocation markers when available.
 
 | Guide | What it covers |
 | --- | --- |
-| [Getting Started](docs/getting-started.md) | install → first run → evidence → route-back → resume, with real output |
+| [Getting Started](docs/getting-started.md) | inspect a blocked run and compare two kinds of release evidence |
 | [Use Cases](docs/use-cases.md) | realistic team scenarios with copyable definitions |
 | [Evidence](docs/evidence.md) | evidence kinds, `trust.bundle` expectations, bundle claims, trust artifacts and bundles, diagnostics |
 | [Gates & Route-Back](docs/gates-and-route-back.md) | gate evaluation rules, transitions, route-back policy, exceptions |
