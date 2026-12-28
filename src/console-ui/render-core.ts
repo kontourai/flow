@@ -132,6 +132,11 @@ export function renderGraph(
     const current = step.id === projection.current_step;
     const status = stepStatus(step, projection.gates);
     node.className = `graph-node status-${status}${current ? " is-current" : ""}`;
+    // Only connect adjacent stages with a real edge. Branches and route-backs
+    // keep their textual targets instead of implying a linear execution.
+    if (step.next && projection.steps[nodes.childElementCount + 1]?.id === step.next) {
+      node.dataset.connected = "true";
+    }
     node.dataset.stepId = step.id;
     node.dataset.testid = "flow-console-node";
 

@@ -153,7 +153,11 @@ function renderHeader(projection: ConsoleProjection) {
 
   const headerMain = document.createElement("div");
   headerMain.className = "header-main";
-  headerMain.append(brand, eyebrow, subject, statusRow);
+  const toolbar = document.createElement("div");
+  toolbar.className = "run-toolbar";
+  toolbar.append(brand, createLiveIndicator(), renderThemeToggle());
+  if (eyebrow.textContent && eyebrow.textContent !== brand.textContent) headerMain.append(eyebrow);
+  headerMain.append(subject, statusRow);
 
   if (projection.next_action) {
     const nextAction = document.createElement("div");
@@ -186,10 +190,7 @@ function renderHeader(projection: ConsoleProjection) {
   metaDetails.append(metaSummary, metaGrid);
   headerMain.append(metaDetails);
 
-  const themeToggle = renderThemeToggle();
-  const liveIndicator = createLiveIndicator();
-
-  header.append(headerMain, themeToggle, liveIndicator);
+  header.append(toolbar, headerMain);
   return header;
 }
 
@@ -234,7 +235,14 @@ function renderApp(projection: ConsoleProjection) {
   main.className = "console-layout";
   const left = document.createElement("div");
   left.className = "primary-flow";
-  left.append(renderGraph(projection, (gate: ConsoleGate) => openDrawer(gate, projection)), renderTimeline(projection), renderLinks(projection));
+  const graph = renderGraph(projection, (gate: ConsoleGate) => openDrawer(gate, projection));
+  const timeline = renderTimeline(projection);
+  for (const [panel, label] of [[graph, "Workflow"], [timeline, "Run history"]] as const) {
+    const heading = document.createElement("h2");
+    heading.textContent = label;
+    panel.prepend(heading);
+  }
+  left.append(graph, timeline, renderLinks(projection));
 
   const drawer = renderDrawer(projection);
   main.append(left);

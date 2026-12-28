@@ -32,7 +32,7 @@ export function renderableLink(link: ConsoleLink): RenderableLink {
   const mappedHref = link.kind === "surface" || link.kind === "veritas" ? companionHref(link) : undefined;
   const directHref = link.href?.startsWith("http://") || link.href?.startsWith("https://") ? link.href : undefined;
   const href = mappedHref ?? directHref ?? artifactHref;
-  const fallback = artifactHref ? `fallback artifact: ${link.path}` : link.path ? `unsafe artifact path hidden: ${link.path}` : link.href ?? link.id;
+  const fallback = artifactHref ? `fallback artifact: ${link.path}` : link.path ? "unsafe artifact path hidden" : link.href ?? link.id;
   return {
     id: link.id,
     kind: link.kind,

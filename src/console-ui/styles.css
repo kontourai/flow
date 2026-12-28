@@ -71,19 +71,39 @@ a {
 
 /* ─── Header ────────────────────────────────────────────────────────── */
 .console-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 20px 28px 16px;
-  border-bottom: 1px solid var(--line);
-  background: var(--flow-panel-subtle);
+  background: var(--surface);
+  border-bottom: var(--k-border-thin) solid var(--line);
 }
 
+.run-toolbar, .header-main, .console-layout {
+  width: min(100%, 76rem);
+  padding-inline: var(--k-space-4);
+  margin: auto;
+}
+
+.run-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--k-space-4);
+  padding-block: var(--k-space-3);
+  border-bottom: var(--k-border-thin) solid var(--line);
+}
+
+.run-toolbar .header-brand { margin-right: auto; color: var(--accent); }
 .header-main {
   display: grid;
-  gap: 6px;
-  min-width: 0;
+  gap: var(--k-space-3);
+  padding-block: var(--k-space-5);
+  overflow-wrap: anywhere;
+}
+.header-main .header-subject {
+  font: 550 var(--k-text-2xl)/var(--k-leading-tight) var(--k-font-display);
+  letter-spacing: -.025em;
+}
+@media (min-width: 48rem) {
+  .header-main { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+  .header-main > :not(.header-status-row) { grid-column: 1; }
+  .header-status-row { grid-column: 2; grid-row: 1; }
 }
 
 .header-brand {
@@ -255,9 +275,7 @@ a {
 
 /* ─── Main layout ───────────────────────────────────────────────────── */
 .console-layout {
-  padding: 18px 28px 28px;
-  max-width: 1400px;
-  margin: 0 auto;
+  padding-block: var(--k-space-5);
 }
 
 .primary-flow {
@@ -329,19 +347,25 @@ a {
   box-shadow: 0 0 0 2px var(--flow-current-ring);
 }
 
-.graph-node.is-current::after {
-  content: "";
-  position: absolute;
-  inset: -4px;
-  border: 2px solid var(--flow-current-outline);
-  border-radius: 10px;
-  animation: current-pulse 1.8s ease-in-out infinite;
-  pointer-events: none;
+/* A static outline locates the current step without covering its gate tone. */
+.graph-node.is-current {
+  background: color-mix(in srgb, var(--current) 6%, var(--surface));
+  border-top-color: var(--current);
 }
 
-@keyframes current-pulse {
-  0%, 100% { opacity: 0.3; }
-  50%       { opacity: 0.9; }
+.primary-flow > section > h2 {
+  margin: 0 0 var(--k-space-4);
+  font: 600 var(--k-text-lg) var(--k-font-ui);
+}
+.primary-flow .graph, .primary-flow .timeline, .primary-flow .links-panel {
+  min-width: 0;
+  padding: var(--k-space-5);
+  border-radius: var(--k-radius-md);
+}
+.graph-nodes .graph-node { gap: var(--k-space-2); padding: var(--k-space-4); }
+.timeline-head .timeline-time { margin-inline-start: auto; }
+@media (max-width: 40rem) {
+  .primary-flow .graph, .primary-flow .timeline, .primary-flow .links-panel { padding: var(--k-space-3); }
 }
 
 .node-index {
@@ -632,7 +656,8 @@ a {
 
 .link-list li {
   display: grid;
-  grid-template-columns: 104px minmax(160px, 1fr);
+  grid-template-columns: minmax(0, 6rem) minmax(0, 1fr);
+  overflow-wrap: anywhere;
   gap: 8px 10px;
   align-items: center;
   min-height: 44px;
@@ -1000,10 +1025,7 @@ a {
 
 /* ─── 900px breakpoint ───────────────────────────────────────────────── */
 @media (max-width: 900px) {
-  .console-header {
-    flex-direction: column;
-    align-items: stretch;
-  }
+  .header-main, .primary-flow { grid-template-columns: minmax(0, 1fr); }
 
   .graph-nodes {
     grid-template-columns: repeat(2, 1fr);
@@ -1050,4 +1072,59 @@ a {
 .live-indicator[data-connected="true"] {
   color: var(--pass);
   border-color: color-mix(in srgb, var(--pass) 30%, transparent);
+}
+
+/* Status follows the recorded gate. The outer line identifies the current step. */
+.graph-nodes .graph-node { --node-tone: var(--muted); }
+.graph-nodes .status-pass { --node-tone: var(--pass); }
+.graph-nodes .status-block { --node-tone: var(--block); }
+.graph-nodes .status-wait { --node-tone: var(--wait); }
+.graph-node .node-index { color: var(--node-tone); background: color-mix(in srgb, var(--node-tone) 14%, var(--surface)); }
+.graph-node strong { color: var(--ink); font: 600 var(--k-text-lg) var(--k-font-ui); }
+.graph-node .node-meta { color: var(--muted); }
+.graph-node .node-gate-chip { font-size: var(--k-text-sm); }
+.header-main .header-next-action {
+  border: 0;
+  border-radius: var(--k-radius-sm);
+  padding: var(--k-space-3) var(--k-space-4);
+  background: var(--k-active-soft);
+  font-size: var(--k-text-md);
+}
+.header-main .next-label { color: var(--current); }
+@media (min-width: 901px) {
+  .graph-nodes { gap: var(--k-space-6); }
+  .graph-nodes .graph-node {
+    border-top: var(--k-border-thin) solid var(--line);
+    border-radius: var(--k-radius-md);
+    background: color-mix(in srgb, var(--node-tone) 9%, var(--surface));
+    padding-top: var(--k-space-5);
+  }
+  .graph-nodes .graph-node.is-current { border-color: var(--node-tone); box-shadow: 0 0 0 var(--k-space-1) color-mix(in srgb, var(--node-tone) 12%, transparent); }
+  .graph-node[data-connected]:not(:nth-child(4n))::after {
+    content: "→";
+    text-align: center;
+    width: var(--k-space-6);
+    position: absolute;
+    left: 100%;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--node-tone);
+    font-size: var(--k-text-xl);
+  }
+  .graph-node .node-index {
+    position: absolute;
+    top: calc(-1 * var(--k-space-3));
+    left: var(--k-space-4);
+    border: var(--k-border-thin) solid currentColor;
+  }
+  .graph-nodes .graph-node { grid-template-rows: auto auto auto; }
+  .graph > h2 { padding-bottom: var(--k-space-3); }
+  .timeline .timeline-row { border-left: var(--k-border-thick) solid var(--line); padding-left: var(--k-space-4); }
+  .timeline .timeline-row:has(.status-blocked) { border-left-color: var(--block); }
+  .timeline .timeline-row:has(.status-allowed) { border-left-color: var(--pass); }
+}
+@media (max-width: 27rem) {
+  .link-list li { grid-template-columns: minmax(0,1fr); }
+  .link-list .kind { justify-self: start; }
+  .link-list small { grid-column: 1; }
 }
