@@ -8,10 +8,9 @@ import {
   expectationsForGate,
   findGate,
   loadRun,
-  openGates,
   slugLabel
 } from "../index.js";
-import { projectedNextAction } from "../definition/flow-definition.js";
+import { projectedNextAction, projectedOpenGates } from "../definition/flow-definition.js";
 import { reportJson } from "../reports/flow-reports.js";
 import { definitionIdentity } from "../runtime/flow-run-definition-amendment.js";
 import { withRunRecoveryFenceRead } from "../runtime/flow-run-recovery-fence.js";
@@ -246,6 +245,8 @@ export interface FlowConsoleProjection {
   multi_cursor?: FlowConsoleMultiCursorProjection;
   open_gates: string[];
   gates: FlowConsoleGateProjection[];
+  /** IDs with computed previews only. Their statuses are not recorded outcomes. */
+  preview_gate_ids?: string[];
   expectations: FlowConsoleExpectationProjection[];
   evidence: FlowConsoleEvidenceProjection[];
   exceptions: FlowConsoleExceptionProjection[];
@@ -471,7 +472,7 @@ function projectGate(definition, state, manifest, config, gateId, evaluationNow)
     step_id: gate.step,
     status,
     summary,
-    is_open: openGates(definition, state).some((openGate) => openGate.id === gateId),
+    is_open: projectedOpenGates(definition, state).some((openGate) => openGate.id === gateId),
     expectations,
     evidence_refs: stableArray(outcome?.evidence_refs ?? computed.evidence_refs ?? evidence.map((entry) => entry.id)),
     evidence: evidence.map(projectEvidence),
@@ -725,6 +726,8 @@ export function projectFlowRun(
     : undefined;
   const gateIds = Object.keys(definition.gates ?? {}).sort((left, right) => left.localeCompare(right));
   const gates = gateIds.map((gateId) => projectGate(definition, state, manifest, effectiveConfig, gateId, evaluationNow));
+  const recorded = new Set(state.gate_outcomes.map((outcome) => outcome.gate_id));
+  const previews = gateIds.filter((id) => !recorded.has(id));
   const transitions = (state.transitions ?? []).map(projectTransition);
   const lifecycle = (state.lifecycle ?? []).map(projectLifecycle);
   const exceptions = (state.exceptions ?? []).map(projectException);
@@ -737,8 +740,9 @@ export function projectFlowRun(
     steps: projectSteps(definition, gateIds),
     current_step: state.current_step ?? null,
     ...(state.multi_cursor ? { multi_cursor: projectMultiCursor(definition, state) } : {}),
-    open_gates: openGates(definition, state).map((gate) => gate.id).sort((left, right) => left.localeCompare(right)),
+    open_gates: projectedOpenGates(definition, state).map((gate) => gate.id).sort((left, right) => left.localeCompare(right)),
     gates,
+    ...(previews.length ? { preview_gate_ids: previews } : {}),
     expectations: projectAllExpectations(gates),
     evidence: projectAllEvidence(manifest),
     exceptions,

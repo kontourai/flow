@@ -552,6 +552,13 @@ await server.close();
 
 The packaged local console uses this same projection. Hosted behavior and companion console startup are outside the v0.1 package boundary.
 
+The optional `preview_gate_ids` list identifies gates with no recorded outcome.
+The projector still computes their hypothetical statuses for compatibility.
+The local console and `<flow-run-panel>` show these gates as unknown, even if
+their current evidence would pass or send work back. Older file projections
+carry this distinction in `report.json.gate_summaries`. Completed runs show
+no open gates and no instruction to resume the final step.
+
 When a gate's current outcome was committed, its console gate projection may include
 `evaluation_ref` (`runId`, `gateId`, `evaluationId`). This is the exact persisted
 receipt reference for consumers such as Station; Flow never invents one from the

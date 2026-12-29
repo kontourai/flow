@@ -4,15 +4,25 @@ Every command operates on local files. `--cwd <path>` scopes local Flow state an
 
 Commands exit `0` on success. Exit codes of `1` are noted per command below; unexpected errors always exit `1` with the message on stderr.
 
+## flow demo
+
+```sh
+flow demo [--json]
+```
+
+Creates a temporary checkout-banner example, evaluates its implementation gate and starts the read-only console on a random loopback port. Open the printed URL to compare the plan evidence with the missing scope review. Ctrl+C stops the server and removes the example. The CLI tolerates repeated stop signals forwarded by npm. The command takes no project path. Use `init --demo` to keep a run instead.
+
+`--json` prints one startup record with `url`, `runId`, `temporary` and `next`. The process stays open while the console is available.
+
 ## flow init
 
 ```sh
 flow init [--demo] [--cwd <path>]
 ```
 
-Scaffolds `.flow/` with `config.json` (default authority model), `definitions/agent-dev-flow.json` (the bundled sample), and a README describing the authored layout. It also ensures `.kontourai/flow/runs/` is available for generated runs. Idempotent, except that an existing `config.json` is preserved.
+Scaffolds `.flow/` with `config.json` (default authority model), `definitions/agent-dev-flow.json` (the bundled sample), and a README describing the authored layout. It also ensures `.kontourai/flow/runs/` is available for generated runs. It preserves an existing `config.json` but rewrites the sample definition and README.
 
-`--demo` additionally creates a ready-made run named `demo`: it writes a disposable demo trust artifact under `.kontourai/flow/demo/`, starts a run from the sample definition, attaches the plan-gate evidence, and evaluates it — leaving the run at `implement` so `flow status demo`, `flow resume demo`, and `flow console --run demo` immediately have something real to show. Re-running with an existing demo run is a no-op.
+`--demo` additionally creates a ready-made run named `demo`: it writes a disposable demo trust artifact under `.kontourai/flow/demo/`, starts a run from the sample definition, attaches the plan-gate evidence, and evaluates it — leaving the run at `implement` so `flow status demo`, `flow resume demo`, and `flow console --run demo` immediately have something real to show. Re-running preserves an existing demo run. Use `flow evaluate demo` to record the missing scope review.
 
 ## flow validate-definition
 

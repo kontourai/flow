@@ -86,6 +86,7 @@ export interface ConsoleProjection {
   current_step: string | null;
   open_gates: string[];
   gates: ConsoleGate[];
+  preview_gate_ids?: string[];
   transitions: ConsoleTransition[];
   external_links: ConsoleLink[];
   next_action: string | null;

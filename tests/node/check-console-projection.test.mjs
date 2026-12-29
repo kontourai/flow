@@ -255,6 +255,8 @@ test("console exposes only the persisted current gate evaluation reference", asy
   computedOnly.gate_outcomes = [];
   computedOnly.gate_outcome_history = [];
   const preview = projectFlowRun({ dir: persisted.dir, definition: persisted.definition, state: computedOnly, manifest: persisted.manifest, config: persisted.config });
+  assert.ok(preview.preview_gate_ids.includes("build-gate"));
+  assert.equal(projection.preview_gate_ids?.includes("build-gate") ?? false, false);
   assert.equal(byId(preview.gates, "build-gate").status, "pass", "display fallback still computes the ordinary gate status");
   assert.equal(Object.hasOwn(byId(preview.gates, "build-gate"), "evaluation_ref"), false, "computed fallback must never mint a receipt reference");
 

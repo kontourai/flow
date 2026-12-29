@@ -4,7 +4,7 @@ Flow shows why a process was allowed to move forward — gate by gate, with the 
 
 ## Learn Flow
 
-- [Getting Started](getting-started.md) — install → first run → evidence → route-back → resume, with real CLI output.
+- [Getting Started](getting-started.md) — inspect a blocked run and compare two kinds of release evidence.
 - [Use Cases](use-cases.md) — realistic team scenarios: agent guardrails, regulated releases, platform golden paths, adversarial review, audit evidence.
 
 ## Reference

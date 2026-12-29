@@ -83,6 +83,27 @@ export interface RenderProjection {
   steps: RenderStep[];
   current_step: string | null;
   gates: RenderGate[];
+  preview_gate_ids?: string[];
+}
+
+// Display recorded outcomes only. Older file projections also identify
+// unevaluated gates as unknown in their canonical report summaries.
+export function forDisplay<T extends RenderProjection>(projection: T): T {
+  const previews = new Set(Array.isArray(projection.preview_gate_ids) ? projection.preview_gate_ids : []);
+  if (!projection.preview_gate_ids) {
+    const report = (projection as { report?: { json?: { gate_summaries?: unknown } } }).report;
+    const summaries = report?.json?.gate_summaries;
+    if (Array.isArray(summaries)) {
+      for (const gate of summaries) {
+        if (gate?.status === "unknown") previews.add(gate.gate_id);
+      }
+    }
+  }
+  if (!previews.size) return projection;
+  return { ...projection, gates: projection.gates.map(gate => previews.has(gate.id) ? {
+    ...gate, status: "unknown", summary: "No evaluation recorded for this gate.",
+    route_back_to: undefined, route_reason: undefined, accepted_exception_id: undefined
+  } : gate) };
 }
 
 // ---------------------------------------------------------------------------
@@ -132,6 +153,11 @@ export function renderGraph(
     const current = step.id === projection.current_step;
     const status = stepStatus(step, projection.gates);
     node.className = `graph-node status-${status}${current ? " is-current" : ""}`;
+    // Only connect adjacent stages with a real edge. Branches and route-backs
+    // keep their textual targets instead of implying a linear execution.
+    if (step.next && projection.steps[nodes.childElementCount + 1]?.id === step.next) {
+      node.dataset.connected = "true";
+    }
     node.dataset.stepId = step.id;
     node.dataset.testid = "flow-console-node";
 
@@ -212,12 +238,13 @@ export function renderGateChecklist(doc: Document, gate: RenderGate): HTMLElemen
   for (const exp of gate.expectations) {
     const isMissing = gate.missing.includes(exp.id) || gate.optional_missing.includes(exp.id);
     const item = doc.createElement("li");
-    item.className = `checklist-item ${isMissing ? "checklist-missing" : "checklist-met"}`;
+    const pending = gate.status === "unknown";
+    item.className = pending ? "checklist-item" : `checklist-item ${isMissing ? "checklist-missing" : "checklist-met"}`;
 
     const check = doc.createElement("span");
     check.className = "checklist-check";
     check.setAttribute("aria-hidden", "true");
-    check.textContent = isMissing ? "✗" : "✓";
+    check.textContent = pending ? "–" : isMissing ? "✗" : "✓";
 
     const label = doc.createElement("span");
     label.className = "checklist-label";

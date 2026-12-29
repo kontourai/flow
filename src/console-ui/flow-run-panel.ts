@@ -24,6 +24,7 @@
 // --k-text-muted, --k-panel, --k-panel-raised, --k-line, --k-positive,
 // --k-caution, --k-negative, --k-active, --k-font-ui.
 import {
+  forDisplay,
   renderGraph,
   renderGateChecklist,
   renderEvidenceSection,
@@ -254,12 +255,12 @@ class FlowRunPanel extends HTMLElement {
 
   #render(): void {
     const doc = this.ownerDocument;
-    const projection = this.#projection;
+    const source = this.#projection;
 
     const panel = doc.createElement("div");
     panel.className = "panel";
 
-    if (!projection) {
+    if (!source) {
       const empty = doc.createElement("p");
       empty.className = "empty";
       empty.textContent = "No Flow run projection loaded yet.";
@@ -268,7 +269,7 @@ class FlowRunPanel extends HTMLElement {
       return;
     }
 
-    if (!Array.isArray(projection.steps) || !Array.isArray(projection.gates)) {
+    if (!Array.isArray(source.steps) || !Array.isArray(source.gates)) {
       const err = doc.createElement("p");
       err.className = "empty";
       err.textContent = "This JSON does not look like a Flow console projection: no steps/gates.";
@@ -277,6 +278,7 @@ class FlowRunPanel extends HTMLElement {
       return;
     }
 
+    const projection = forDisplay(source);
     panel.append(this.#renderHeader(doc, projection));
 
     const next = renderNextAction(doc, projection.next_action ?? null);
